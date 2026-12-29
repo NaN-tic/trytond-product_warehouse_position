@@ -17,6 +17,22 @@ class ProductPosition(ModelSQL, ModelView):
     def default_warehouse(cls):
         return Transaction().context.get('warehouse')
 
+    def get_rec_name(self, name):
+        parts = []
+        if self.template:
+            parts.append(self.template.rec_name)
+        if self.warehouse:
+            parts.append(self.warehouse.rec_name)
+        return ' — '.join(parts) or super().get_rec_name(name)
+
+    @classmethod
+    def search_rec_name(cls, name, clause):
+        operator = 'AND' if clause[1].startswith(('!', 'not ')) else 'OR'
+        return [operator,
+            ('template.rec_name', *clause[1:]),
+            ('warehouse.rec_name', *clause[1:]),
+            ]
+
 
 class Template(metaclass=PoolMeta):
     __name__ = 'product.template'
